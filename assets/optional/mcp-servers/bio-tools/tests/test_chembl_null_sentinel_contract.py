@@ -43,6 +43,70 @@ class _Targets:
         return [], 0
 
 
+class DrugSearchContinuationTests(unittest.TestCase):
+    class Client:
+        def __init__(self, phases, *, missing=()):
+            self.calls = []
+            self.missing = set(missing)
+            self.candidates = [
+                {"parent_molecule_chembl_id": f"MOCK{i:03d}", "max_phase": phase}
+                for i, phase in enumerate(phases)
+            ]
+
+        def search_drugs_by_indication(self, indication, *, only_approved,
+                                       max_drugs, parent_filter, start_offset=0):
+            self.calls.append((start_offset, max_drugs))
+            page = self.candidates[start_offset:start_offset + max_drugs]
+            return {"drugs": page, "candidate_count": len(page),
+                    "total_parents": len(self.candidates),
+                    "total_indication_rows": len(self.candidates),
+                    "indication_query": {"term": indication}}
+
+        def get_molecules(self, ids, *, missing_ok):
+            assert missing_ok
+            return [{"molecule_chembl_id": i, "pref_name": f"record-{i}"}
+                    for i in reversed(ids) if i not in self.missing]
+
+    def pages(self, client, *, limit=2, max_phase=None, offset=0):
+        responses = []
+        with patch.object(chembl, "_drugs", return_value=client):
+            while True:
+                page = json.loads(chembl.drug_search({
+                    "indication": "synthetic only", "limit": limit,
+                    "max_phase": max_phase, "offset": offset,
+                }))
+                self.assertLessEqual(page["count"], limit)
+                responses.append(page)
+                if not page["has_more"]:
+                    self.assertIsNone(page["next_offset"])
+                    return responses
+                self.assertGreater(page["next_offset"], offset)
+                offset = page["next_offset"]
+
+    def test_resume_within_last_scanned_window(self):
+        client = self.Client([4] * 5, missing={"MOCK001"})
+        pages = self.pages(client)
+        self.assertEqual([p["offset"] for p in pages], [0, 2, 4])
+        self.assertEqual([p["candidates_scanned"] for p in pages], [5, 3, 1])
+        self.assertEqual([r["molecule_chembl_id"] for p in pages for r in p["drugs"]],
+                         ["MOCK000", None, "MOCK002", "MOCK003", "MOCK004"])
+        self.assertEqual(pages[1]["drugs"][0]["pref_name"], "record-MOCK002")
+
+    def test_resume_uses_raw_positions_after_phase_filter(self):
+        client = self.Client([None, 4, 1, 4, 3, 4, 2, 4])
+        pages = self.pages(client, max_phase=4, offset=1)
+        self.assertEqual([p["offset"] for p in pages], [1, 5])
+        self.assertEqual([r["molecule_chembl_id"] for p in pages for r in p["drugs"]],
+                         ["MOCK001", "MOCK003", "MOCK005", "MOCK007"])
+
+    def test_empty_filtered_window_keeps_bounded_progress(self):
+        client = self.Client([None] * 50 + [4, None, 4])
+        pages = self.pages(client, max_phase=4)
+        self.assertEqual(client.calls, [(0, 50), (50, 50)])
+        self.assertEqual([p["count"] for p in pages], [0, 2])
+        self.assertEqual(pages[0]["next_offset"], 50)
+
+
 class ChEMBLNullSentinelContractTests(unittest.TestCase):
     def test_compound_search_routes_to_name_without_sentinel_structure(self) -> None:
         drugs = _Drugs()

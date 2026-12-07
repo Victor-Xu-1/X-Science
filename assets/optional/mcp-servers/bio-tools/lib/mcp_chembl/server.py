@@ -240,16 +240,24 @@ def drug_search(args: dict) -> str:
     if offset:
         search_kwargs["start_offset"] = offset
     res = client.search_drugs_by_indication(args["indication"], **search_kwargs)
-    drugs = res["drugs"]
-
-    if args.get("max_phase") is not None:
-        wanted = float(args["max_phase"])
-        drugs = [d for d in drugs
-                 if d.get("max_phase") is not None
-                 and float(d["max_phase"]) >= wanted]
+    candidates = res["drugs"]
+    candidate_count = res.get("candidate_count", len(candidates))
+    advance = candidate_count
+    wanted = args.get("max_phase")
+    wanted = None if wanted is None else float(wanted)
+    page = []
+    for index, drug in enumerate(candidates):
+        phase = drug.get("max_phase")
+        if wanted is not None and not (phase is not None and float(phase) >= wanted):
+            continue
+        if len(page) == limit:
+            # The client emits one record per ordered candidate, including
+            # referential gaps. Resume at the first eligible record not returned.
+            advance = index
+            break
+        page.append(drug)
 
     total = res["total_parents"]
-    page = drugs[:limit]
     # Join by chembl_id, NOT zip-by-position (review 3387178867 / bench
     # 3389709159): with missing_ok a dropped molecule record would shift
     # every subsequent zip pairing — the misalignment trap. A referential
@@ -268,7 +276,8 @@ def drug_search(args: dict) -> str:
         indication_query=res["indication_query"],
         total_indication_rows=res["total_indication_rows"],
         offset=offset,
-        candidate_count=res.get("candidate_count", len(res["drugs"]))))
+        candidate_count=candidate_count,
+        candidate_advance=advance))
 
 
 # ── get_admet ────────────────────────────────────────────────────────────────

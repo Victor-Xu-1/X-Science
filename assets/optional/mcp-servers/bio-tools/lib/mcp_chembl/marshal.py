@@ -211,17 +211,19 @@ def drug_search_response(pairs: list[tuple[dict, dict]], total: int,
                          indication_query: dict,
                          total_indication_rows: int | None,
                          offset: int = 0,
-                         candidate_count: int | None = None) -> dict:
+                         candidate_count: int | None = None,
+                         candidate_advance: int | None = None) -> dict:
     drugs = [drug_record(m, joined) for m, joined in pairs]
     scanned = len(drugs) if candidate_count is None else candidate_count
-    has_more = offset + scanned < total
+    continuation = offset + (scanned if candidate_advance is None else candidate_advance)
+    has_more = continuation < total
     return {
         "count": len(drugs),
         "total": total,
         "offset": offset,
         "candidates_scanned": scanned,
         "has_more": has_more,
-        "next_offset": offset + scanned if has_more else None,
+        "next_offset": continuation if has_more else None,
         "drugs": drugs,
         # NEW (additive) fleet extras:
         "truncated": len(drugs) < total,

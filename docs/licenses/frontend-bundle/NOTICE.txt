@@ -7,7 +7,7 @@ Code is bundled/minified for browser use; upstream package implementations are n
 
 This notice covers packages in the browser bundle and the copied RDKit runtime.
 Other components and optional scientific runtimes have separate notices in this directory.
-Package lock SHA-256: 451d0ce5e0d7ed6aee8fcf55d0ad4f04c9c768c66710e9f5fc4b5fa3aa4702a1
+Package lock SHA-256: b9db2d1b5e9c1ac580a8f1ea7b22cf8d02cd6135fee78e88b1f0f7feb014c1b2
 
 Package index
 -------------
