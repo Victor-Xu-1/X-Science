@@ -900,8 +900,8 @@
         },
         {
             "path": "lib/mcp_chembl/marshal.py",
-            "sha256": "b5c6bb1e8176ea90a107b4f62b4c93479c62278cc9bb4d89a0f900fb6ec0c3d7",
-            "bytes": 21415
+            "sha256": "2042c0d31c94c7cd2931738ade96345d7bdeb3fe7916b6fb97ff3af34f61546b",
+            "bytes": 21560
         },
         {
             "path": "lib/mcp_chembl/schemas.json",
@@ -910,8 +910,8 @@
         },
         {
             "path": "lib/mcp_chembl/server.py",
-            "sha256": "78d875b4c39807a19b5a0765704cce612fadfa8a20a32852273159e2024ee01d",
-            "bytes": 17886
+            "sha256": "702fb21d098b3e60fdbabf4de8a144c86a7c4a06cf8634271efc443e7f3d3dee",
+            "bytes": 18298
         },
         {
             "path": "lib/mcp_chemistry/__init__.py",
