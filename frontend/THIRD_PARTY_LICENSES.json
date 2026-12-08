@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@x-science/workbench-web",
-  "lockfileSHA256": "b9db2d1b5e9c1ac580a8f1ea7b22cf8d02cd6135fee78e88b1f0f7feb014c1b2",
+  "lockfileSHA256": "a4fb72758a4d5bd85b3e25615cbb07c26236b58252a259c51d12ca4bfab5ec95",
   "summary": {
     "records": 1132,
     "workspaceLinkRecords": 1,
@@ -7959,7 +7959,7 @@
   "workspaceLinks": [
     {
       "name": "@x-science/workbench-renderer",
-      "version": "0.5.79",
+      "version": "0.5.80",
       "path": "packages/desktop",
       "basis": "local workspace package; source licensing reviewed separately"
     }

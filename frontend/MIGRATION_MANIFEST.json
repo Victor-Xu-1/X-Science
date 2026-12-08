@@ -3,9 +3,9 @@
   "source": "/home/victor_1/synonbiomed-workbench/frontend",
   "sourceMutationPolicy": "read-only",
   "sourceImportManifestSHA256": "8770763a377788d436e3f5a24cd0cb0cf3331f61a3515447d0a2046bb370982e",
-  "adaptationFingerprintSHA256": "8069069b2c4200bed3990f192a5ebb43ea0399a3701b20885a97dabba3909494",
+  "adaptationFingerprintSHA256": "e38e52550c86182c0cab378a8394cfd54787864c15db707f478fd821b9f4dafb",
   "removalFingerprintSHA256": "8d00f40d086f136ef3de646c52909b16a72e44b2d5d1f4fedf50c7e601167a96",
-  "additionFingerprintSHA256": "d1f655b09d387e0cc3d0faa4ea11d9d6bd8ad2ef8da122c2138dadcf5b1262f4",
+  "additionFingerprintSHA256": "ceec60e7de9964e67170c8dd314879d2a522fa14abf12bf669cccbdd17c5b306",
   "summary": {
     "sourceFiles": 1354,
     "unchangedSourceFiles": 263,
@@ -17,14 +17,14 @@
     {
       "path": "package.json",
       "sourceSHA256": "9921d8f5e2298102ac043d12895f11b794fc0edaed2baa781dd2bb0f2a188a77",
-      "targetSHA256": "b3fa846a91309d28df6b992c05973a88b7f92ec6c425053006b6ff53227e12d9",
+      "targetSHA256": "b52a731cd3c9b503096423c63ce2fd9fba08852768099e5e329e86b04d3a9d3e",
       "bytes": 4712,
       "reason": "Replace Bun/WebHost workspace runtime with a browser-only npm build package and exact dependency boundary."
     },
     {
       "path": "packages/desktop/package.json",
       "sourceSHA256": "852963d14f069dee2d9aee5b14b0ce82defeda967c801ffd137d0c528626e784",
-      "targetSHA256": "02883eca076a71c61bcc613350eeeafcb41badf584da5dbb73eb56b37b1f7648",
+      "targetSHA256": "8ddab5ebc629026c1e06ee2049f253ca1d2479bb476fbbb059df696be674522d",
       "bytes": 157,
       "reason": "Remove @x-science/web-host workspace dependency and identify the browser-only renderer."
     },
@@ -7610,7 +7610,7 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "b9db2d1b5e9c1ac580a8f1ea7b22cf8d02cd6135fee78e88b1f0f7feb014c1b2",
+      "sha256": "a4fb72758a4d5bd85b3e25615cbb07c26236b58252a259c51d12ca4bfab5ec95",
       "bytes": 559096,
       "reason": "Deterministic npm build dependency lock."
     },

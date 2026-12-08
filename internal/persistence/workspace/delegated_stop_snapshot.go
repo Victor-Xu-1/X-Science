@@ -20,7 +20,7 @@ func (s *Store) DelegatedStopSnapshot(ctx context.Context, owner, parent, branch
 		return DelegatedStopSnapshot{}, err
 	}
 	defer tx.Rollback()
-	result, err := delegatedStopSnapshotTx(ctx, tx, owner, parent, branchID)
+	result, err := delegatedStopSnapshotWithMembershipTx(ctx, tx, owner, parent, branchID, make(delegatedStopBranchMembershipMemo))
 	if err != nil {
 		return result, err
 	}
@@ -28,6 +28,11 @@ func (s *Store) DelegatedStopSnapshot(ctx context.Context, owner, parent, branch
 }
 
 func delegatedStopSnapshotTx(ctx context.Context, tx workspaceTransaction, owner, parent, branchID string) (DelegatedStopSnapshot, error) {
+	// Mutation and target-selection callers retain the original per-child reads.
+	return delegatedStopSnapshotWithMembershipTx(ctx, tx, owner, parent, branchID, nil)
+}
+
+func delegatedStopSnapshotWithMembershipTx(ctx context.Context, tx workspaceTransaction, owner, parent, branchID string, membership delegatedStopBranchMembershipMemo) (DelegatedStopSnapshot, error) {
 	result := DelegatedStopSnapshot{Schema: "x-science.delegated-stop-snapshot.v1", Targets: []DelegatedStopCandidate{}}
 	scope, _, err := delegatedScopeTx(ctx, tx, owner, parent)
 	if err != nil {
@@ -89,7 +94,7 @@ func delegatedStopSnapshotTx(ctx context.Context, tx workspaceTransaction, owner
 		return result, err
 	}
 	for _, id := range ids {
-		candidate, err := delegatedStopCandidateTx(ctx, tx, owner, scope, uid, epoch, branchID, id)
+		candidate, err := delegatedStopCandidateTx(ctx, tx, owner, scope, uid, epoch, branchID, id, membership)
 		if err != nil {
 			return result, err
 		}
@@ -99,7 +104,7 @@ func delegatedStopSnapshotTx(ctx context.Context, tx workspaceTransaction, owner
 	return result, nil
 }
 
-func delegatedStopCandidateTx(ctx context.Context, tx workspaceTransaction, owner string, scope DelegatedStopScope, parentStream string, parentEpoch int64, branch, childID string) (DelegatedStopCandidate, error) {
+func delegatedStopCandidateTx(ctx context.Context, tx workspaceTransaction, owner string, scope DelegatedStopScope, parentStream string, parentEpoch int64, branch, childID string, membership delegatedStopBranchMembershipMemo) (DelegatedStopCandidate, error) {
 	result := DelegatedStopCandidate{FrameID: childID, Origin: "legacy-unavailable", Status: "unavailable"}
 	target, status, err := delegatedStopTargetTx(ctx, tx, owner, scope, childID)
 	if errors.Is(err, ErrDelegatedStopOriginUnavailable) || errors.Is(err, ErrDelegatedStopTargetStale) {
@@ -143,8 +148,32 @@ func delegatedStopCandidateTx(ctx context.Context, tx workspaceTransaction, owne
 		return result, nil
 	}
 	result.Origin = "verified"
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM transcript_branch_events WHERE stream_uid=? AND branch_id=? AND event_id=?)`, parentStream, branch, admission.SourceEventID).Scan(&result.InSelectedBranch)
+	result.InSelectedBranch, err = membership.selected(ctx, tx, parentStream, branch, admission.SourceEventID)
 	return result, err
+}
+
+// Only the public read-only snapshot constructs a memo; it never outlives its
+// transaction. Call this after the candidate's own origin/admission checks.
+type delegatedStopBranchMembershipKey struct {
+	stream, branch string
+	eventID        int64
+}
+
+type delegatedStopBranchMembershipMemo map[delegatedStopBranchMembershipKey]bool
+
+func (memo delegatedStopBranchMembershipMemo) selected(ctx context.Context, tx workspaceTransaction, stream, branch string, eventID int64) (selected bool, err error) {
+	key := delegatedStopBranchMembershipKey{stream, branch, eventID}
+	if value, found := memo[key]; found {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		return value, nil
+	}
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM transcript_branch_events WHERE stream_uid=? AND branch_id=? AND event_id=?)`, stream, branch, eventID).Scan(&selected)
+	if err == nil && memo != nil {
+		memo[key] = selected
+	}
+	return selected, err
 }
 
 // Exact current input proof is shared by the browser and host.stop_child. A
