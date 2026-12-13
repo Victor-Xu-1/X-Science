@@ -5465,6 +5465,7 @@ func TestToolsAPIExecutesAskUserQuestionContract(t *testing.T) {
 func TestToolsAPIExecutesDurableTaskTools(t *testing.T) {
 	root := t.TempDir()
 	srv := New(Options{FileRoot: root})
+	t.Cleanup(func() { closeTestServer(t, srv) })
 	httpServer := httptest.NewServer(srv.Handler())
 	defer httpServer.Close()
 
@@ -5486,6 +5487,7 @@ func TestToolsAPIExecutesDurableTaskTools(t *testing.T) {
 	}
 
 	reloaded := New(Options{FileRoot: root})
+	t.Cleanup(func() { closeTestServer(t, reloaded) })
 	reloadedServer := httptest.NewServer(reloaded.Handler())
 	defer reloadedServer.Close()
 	listed := postToolInput(t, reloadedServer.URL, "task_list", map[string]any{})
